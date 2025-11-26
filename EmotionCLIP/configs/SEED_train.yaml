@@ -1,0 +1,69 @@
+random_seed: 42
+multi_gpu: True
+gpu_device_id: "0,3"
+isPretrain: True
+isResume: False
+pretrain: "./pretrain_weights/SEED_IV_pretrain/Linear Probe/model_best.pt"  # "./clip_weights/ViViTEmotionNet.pt"
+resume:   "./resume/SEED/model_resume.pt"
+epoch_save_freq: 5
+data:
+    dataset: SEED
+    datasets_path: "../Datasets/SEED_depsd_2S4F6B_welch_20240308_hann_detrend=none_nperseg=1_div5_noMean"
+    num_classes: 3
+    subject_dependent_num_train: 9
+    num_trial: 15
+    classes_names: ["negative", "neutral", "positive"]  #[['negative', 'neutral', 'positive'], ["sad", "calm", "happy"], ['unhappy', 'peaceful', 'pleased']] # ["negative", "neutral", "positive"]
+    test_size: 0.2
+    num_shot: 0
+    workers: 8
+wandb_data:
+    project: "EmotionCLIP"
+    name: "SEED_CrossSubject_noTemporal_0shot_sub1-15"
+    desc: "SEED_CrossSubject_noTemporal_0shot_sub1-15"
+
+network:
+    image_frames: 4
+    image_channels: 12
+    image_height: 64
+    image_width: 64
+    tubelet_frames: 1
+    tubelet_channels: 1
+    tubelet_height: 16
+    tubelet_width: 16
+    num_transformer_layers: [2, 2, 0]
+    embed_dims: 128
+    hidden_dims: 512
+    multi_conv2d_hidden_dims: 128
+    num_heads: 4
+    operator_order: "Spatial-Spectral-Temporal"
+    attn_dropout: 0.0
+    attn_proj_dropout: 0.0
+    ffn_proj_dropout: 0.1
+    multi_conv_dropout: 0.1
+    dropout_after_pos_embed: 0.3
+    drop_path_rate: 0.1
+    conv_type: "Conv_Stem" # "Conv3d" "Conv2d" "Linear"
+    spatial_type: "Multi_Conv2D"        # "Multi_Conv2D"
+    spectral_type: "Legoformer"  # "Transformer" "Legoformer"
+    temporal_type: "Transformer"    # "Transformer" "LSTM" "Conv_1D" "MeanPooling" "CausalConv1d"
+    use_spectral_pos_embedding: False    # indistinction
+    model_type: 2
+    feature: "DE_PSD"   # "Conv_Fusion" "DE_PSD"
+solver:
+    train_batch_size: 64
+    val_batch_size: 64
+    num_epochs: 200
+    is_early_patience: True
+    early_patience: 50
+    start_epoch: 0
+    lr_type: "Cosine"
+    lr: 0.0001
+    lr_warmup_step: 5
+    lr_adjust_epoch: 0.5
+    momentum: 0.9
+    weight_decay: 0.003
+    lr_decay_step: 15
+    milestones: [20, 40, 60]
+    optim: "AdamW"
+    ratio: 1
+    f_ratio: 10
