@@ -41,7 +41,6 @@ class Pretrainer(object):
 		self.optimizer = self._init_optimizer(config)
 		self.lr_scheduler = self._init_lr_scheduler(config)
 
-		""" 混淆矩阵 """
 		self.confusion_matrix = np.zeros((self.num_classes, self.num_classes), dtype=np.int32)
 		self.save_result_path = save_result_path
 
@@ -71,7 +70,6 @@ class Pretrainer(object):
 		return lr_scheduler
 
 	def _calc_precision_recall_f1(self):
-		""" 计算每个分类的准确率、召回率、F1分数"""
 		precision = [0.0 for _ in range(self.num_classes)]
 		recall = [0.0 for _ in range(self.num_classes)]
 		f1 = [0.0 for _ in range(self.num_classes)]
@@ -88,7 +86,6 @@ class Pretrainer(object):
 		return precision, recall, f1
 
 	def _calc_accuracy(self):
-		""" 计算准确率 """
 		correct = 0
 		for i in range(self.num_classes):
 			correct += self.confusion_matrix[i][i]
@@ -146,17 +143,14 @@ class Pretrainer(object):
 			cnt_correct += (predictions == labels).sum().item()
 
 			if phase == 'training':
-				# loss回传
 				loss.backward()
-				# 更新所有的参数
 				self.optimizer.step()
 			else:
 				with torch.no_grad():
 					for pred, label in zip(predictions, labels):
 						self.confusion_matrix[label][pred] += 1
 
-		# 计算一个epoch的loss
-		avg_epoch_loss = float(running_loss) / len(data_loader.dataset)  # 除以训练集或测试集图片数目
+		avg_epoch_loss = float(running_loss) / len(data_loader.dataset)
 		avg_epoch_acc = float(cnt_correct) / float(len(data_loader.dataset))
 
 		if phase == 'training':
@@ -175,7 +169,7 @@ class Pretrainer(object):
 
 	def training(self):
 
-		os.environ["WANDB_API_KEY"] = '4dfb1aa41d89f26336c3ef7bd532a245f5bf0973'
+		os.environ["WANDB_API_KEY"] = ''
 		os.environ["WANDB_MODE"] = "online"
 		wandb.init(project=self.config['wandb_data']['project'], name=self.config['wandb_data']['name'], config=self.config)
 		wandb.config.update(self.config)
@@ -208,7 +202,6 @@ class Pretrainer(object):
 		for epoch in range(self.num_epochs):
 			print("Epoch: {}/{}".format(epoch + 1, self.num_epochs))
 
-			""" 每次计算混淆矩阵前对混淆矩阵清空 """
 			self.confusion_matrix = np.zeros((self.num_classes, self.num_classes), dtype=np.int32)
 
 			train_epoch_loss, train_epoch_acc = self._train_one_epoch(epoch, data_loader=self.train_loader,
@@ -216,7 +209,6 @@ class Pretrainer(object):
 			val_epoch_loss, val_epoch_acc = self._train_one_epoch(epoch, data_loader=self.val_loader,
 																  phase='validation')
 
-			# 保存最优的训练参数
 			if epoch == 0 or val_epoch_acc > np.max(val_accs):
 				precision, recall, f1 = self._calc_precision_recall_f1()
 				accuracy = self._calc_accuracy()
@@ -241,7 +233,6 @@ class Pretrainer(object):
 			val_accs.append(val_epoch_acc)
 
 			if (epoch + 1) % 20 == 0:
-				# loss 和 acc 写入 txt 文件
 				with open(train_losses_file_path, 'w+') as f:
 					f.write(str(train_losses))
 				with open(train_accs_file_path, 'w+') as f:

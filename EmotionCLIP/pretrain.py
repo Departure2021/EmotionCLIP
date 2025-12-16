@@ -10,7 +10,7 @@ import pprint
 import argparse
 import yaml
 
-""" 与个体有关的实验 """
+""" Experiments related to the subjects """
 if __name__ == '__main__':
     datasets_type = "SEED"
     parser = argparse.ArgumentParser()
@@ -35,17 +35,16 @@ if __name__ == '__main__':
         print(f"feature = {config['network']['feature']}")
 
         model = create_model(config)
-        print(model)  # 打印每一层的维度
+        print(model)
         #summary(model, (4, 12, 64, 64))
 
         parameters = filter(lambda p: p.requires_grad, model.parameters())
         parameters = sum([np.prod(p.size()) for p in parameters]) / 1_000_000
         print('ViViTEmotionNet Trainable Parameters: %.3fM' % parameters)
 
-        # 一机多卡设置 不占用 gpu0
-        os.environ['CUDA_VISIBLE_DEVICES'] = config['gpu_device_id']  # 设置所有可以使用的显卡，共计四块
-        device_ids = [i for i in range((len(config['gpu_device_id']) - 1) // 2 + 1)]  # 选中其中两块
-        model = nn.DataParallel(model, device_ids=device_ids).cuda()  # 并行使用两块
+        os.environ['CUDA_VISIBLE_DEVICES'] = config['gpu_device_id']
+        device_ids = [i for i in range((len(config['gpu_device_id']) - 1) // 2 + 1)]
+        model = nn.DataParallel(model, device_ids=device_ids).cuda()
 
         pretrainer = Pretrainer(config=config,
                           train_data_list=train_path_list,

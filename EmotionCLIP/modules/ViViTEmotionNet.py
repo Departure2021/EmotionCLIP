@@ -65,7 +65,7 @@ class PatchEmbed(nn.Module):
 				stride=(self.tube_size[2], self.tube_size[3]))
 		elif conv_type == 'Linear':
 			self.projection = nn.Linear(self.tubelet_dims, embed_dims)
-		elif conv_type == 'Conv_Stem':  # sub4: SS 94.19% -> 94.59% Conv_Stem 配 GELU > 配RELU
+		elif conv_type == 'Conv_Stem':
 			self.projection = nn.Sequential(
 				nn.Conv2d(in_channels=tube_size[1], out_channels=embed_dims // 8, kernel_size=(2, 2), stride=(2, 2),
 						  padding=0),  # 64 -> 32
@@ -81,7 +81,7 @@ class PatchEmbed(nn.Module):
 				nn.ReLU(),
 				nn.Conv2d(in_channels=embed_dims * 2, out_channels=embed_dims, kernel_size=(1, 1), stride=(1, 1),
 						  padding=0),
-				# nn.BatchNorm2d(embed_dims), # 有BN2D 最高精度降低，且收敛的很慢，没有的话最高精度出现的epoch更早，
+				# nn.BatchNorm2d(embed_dims),
 			)
 		else:
 			raise TypeError(f'Unsupported conv layer type {conv_type}')
@@ -256,7 +256,7 @@ class FFNWithPreNorm(nn.Module):
 		# for layer in self.layers:
 		#    self.init_weights(layer)
 
-	def init_weights(self, module):  # 都不如默认初始化性能好
+	def init_weights(self, module):
 		if isinstance(module, nn.Linear):
 			if hasattr(module, 'weight') and module.weight is not None:
 				kaiming_init_(module.weight, mode='fan_in', nonlinearity='relu', distribution='normal')
@@ -275,7 +275,6 @@ class FFNWithPreNorm(nn.Module):
 
 class MultiscaleConv2DWithPreNorm(nn.Module):
 	"Implements Multiscale CNN equation."
-	"Spatial Transformer使用多尺度卷积，卷积核为 $[1, 3, 5]$ 如果使用3层卷积，通道变化为embed_dims -> embed_dims // 2 -> embed_dims 会掉1.5%"
 
 	def __init__(self,
 				 embed_dims=128,
@@ -298,7 +297,7 @@ class MultiscaleConv2DWithPreNorm(nn.Module):
 		self.layer_drop = nn.Dropout(multi_conv_dropout)
 		multi_conv_layers = []
 
-		for i, filter_size in enumerate(self.filter_sizes):  # 1层卷积 SEED_IV: 85.16%
+		for i, filter_size in enumerate(self.filter_sizes):
 			multi_conv_layers.append(
 				nn.Sequential(
 					nn.Conv2d(embed_dims, multi_conv2d_hidden_dims, kernel_size=(filter_size[0], filter_size[1]),
@@ -310,7 +309,7 @@ class MultiscaleConv2DWithPreNorm(nn.Module):
 					nn.Conv2d(multi_conv2d_hidden_dims, embed_dims, kernel_size=(1, 1), stride=(1, 1), ),
 					nn.BatchNorm2d(embed_dims),
 					nn.Dropout(multi_conv_dropout),
-					nn.ReLU(),  # 去掉 BN RL 直接掉快2%
+					nn.ReLU(),
 				)
 			)
 
@@ -557,8 +556,8 @@ class DecoderContainer(nn.Module):
 	def init_weights(self, module):
 		if isinstance(module, nn.Linear):
 			nn.init.trunc_normal_(module.weight, std=.02)
-			# module.weight.data.normal_(mean=0.0, std=0.02) # SEED_all 0.9678224323614395
-			# module.weight.data.normal_(mean=0.0, std=0.01) # SEED_all 0.9682164433937483
+			# module.weight.data.normal_(mean=0.0, std=0.02)
+			# module.weight.data.normal_(mean=0.0, std=0.01)
 		if isinstance(module, nn.Linear) and module.bias is not None:
 			nn.init.constant_(module.bias, 0)
 
@@ -888,7 +887,7 @@ class FactorisedEncoderTransformerEncoder(nn.Module):
 		else:
 			spectral_transformer = nn.Identity()
 
-		self.init_weights()  # 注释掉 0.962437614919884 -> 0.9594825321775
+		self.init_weights()
 
 		temporal_transformer = TemporalEncoderTransformer(
 			embed_dims=embed_dims,
@@ -1184,7 +1183,6 @@ if __name__ == '__main__':
 	# summary(vivit, (4, 12, 64, 64))
 	out = vivit(x)
 	print(out)
-	# 计算初始化后的内存
 	memory_after_init = torch.cuda.memory_allocated() - initial_memory
 
-	print(f"模型初始化后的内存使用量：{memory_after_init} bytes")
+	print(f"memory：{memory_after_init} bytes")

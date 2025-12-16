@@ -76,7 +76,6 @@ class Trainer(object):
 		#self.device = config['gpu_device_id']
 		self.device = 0
 
-		""" 混淆矩阵 """
 		self.confusion_matrix = np.zeros((self.num_classes, self.num_classes), dtype=np.int32)
 		self.save_result_path = save_result_path
 
@@ -107,7 +106,7 @@ class Trainer(object):
 
 	def _init_lr_scheduler(self, config):
 		if config['solver']['lr_type'] == 'Cosine':
-			#lr_scheduler = WarmupCosineAnnealingLR(	# 训练acc都没有在训练
+			#lr_scheduler = WarmupCosineAnnealingLR(
 			#	self.optimizer,
 			#	config['solver']['num_epochs'],
 			#	warmup_epochs=config['solver']['lr_warmup_step']
@@ -135,7 +134,6 @@ class Trainer(object):
 		return lr_scheduler
 
 	def _calc_precision_recall_f1(self):
-		""" 计算每个分类的准确率、召回率、F1分数"""
 		precision = [0.0 for _ in range(self.num_classes)]
 		recall = [0.0 for _ in range(self.num_classes)]
 		f1 = [0.0 for _ in range(self.num_classes)]
@@ -153,7 +151,6 @@ class Trainer(object):
 		return precision, recall, f1
 
 	def _calc_accuracy(self):
-		""" 计算准确率 """
 		correct = 0
 		for i in range(self.num_classes):
 			correct += self.confusion_matrix[i][i]
@@ -203,7 +200,7 @@ class Trainer(object):
 				similarity = (image_features @ text_features.T)
 				similarity = similarity.view(batch_size, num_text_aug, -1).softmax(dim=-1)
 				similarity = similarity.mean(dim=1, keepdim=False)  # [batch_size, num_classes]
-				_, preds = similarity.topk(1, dim=-1)  # 返回最大 k 个元素及其对应的下标
+				_, preds = similarity.topk(1, dim=-1)
 				num += batch_size
 				labels = labels.view(-1, 1)
 
@@ -229,7 +226,7 @@ class Trainer(object):
 
 	def training(self):
 
-		os.environ["WANDB_API_KEY"] = '4dfb1aa41d89f26336c3ef7bd532a245f5bf0973'
+		os.environ["WANDB_API_KEY"] = ''
 		os.environ["WANDB_MODE"] = "online"
 		wandb.init(project=self.config['wandb_data']['project'], name=self.config['wandb_data']['name'],
 				   config=self.config)
@@ -274,7 +271,6 @@ class Trainer(object):
 		for epoch in range(self.num_epochs):
 			print("Epoch: {}/{}".format(epoch + 1, self.num_epochs))
 
-			""" 每次计算混淆矩阵前对混淆矩阵清空 """
 			self.confusion_matrix = np.zeros((self.num_classes, self.num_classes), dtype=np.int32)
 			train_total_loss, corr_1, num_total = 0.0, 0, 0
 
@@ -290,8 +286,7 @@ class Trainer(object):
 
 				labels_idx = labels
 				labels_idx = torch.argmax(labels_idx, dim=-1)
-				# 随机选择使用哪个 text prompt
-				# texts: text prompt 在词典中的 tokens
+
 				text_id = np.random.randint(num_text_aug, size=len(labels_idx))  # text_id = [len(labels)]
 				texts = torch.stack([text_dict[j][i, :] for i, j in zip(labels_idx, text_id)])
 
@@ -305,8 +300,6 @@ class Trainer(object):
 				logit_scale = 1  # self.model_clip.logit_scale.exp()
 				logits_per_image, logits_per_text = create_logits(image_embedding, text_features, logit_scale)
 
-				# ground_truth = torch.eye 单位矩阵
-				# 计算训练损失
 				ground_truth = torch.tensor(gen_label(labels_idx), dtype=image_embedding.dtype, device=self.device)
 				train_loss_imgs = self.loss_img(logits_per_image, ground_truth)
 				train_loss_texts = self.loss_txt(logits_per_text, ground_truth)
@@ -317,7 +310,6 @@ class Trainer(object):
 				# similarity = similarity.view(batch_size, num_text_aug, -1).softmax(dim=-1)
 				# similarity = similarity.mean(dim=1, keepdim=False)  # [batch_size, num_classes]
 
-				# 计算训练损失
 				#loss = self.loss_function(similarity, labels)
 
 				#train_total_loss += loss.item()
@@ -349,7 +341,7 @@ class Trainer(object):
 			val_total_acc_top1 = self._validate(epoch, classes, val_loader, num_text_aug)
 			print("Confusion Matrix: ")
 			print(self.confusion_matrix)
-			# 保存最优的训练参数
+
 			if val_total_acc_top1 > best_prec1:
 				best_prec1 = max(val_total_acc_top1, best_prec1)
 
@@ -372,7 +364,6 @@ class Trainer(object):
 			val_accs.append(val_total_acc_top1)
 
 			if (epoch + 1) % 20 == 0:
-				# loss 和 acc 写入 txt 文件
 				with open(train_losses_file_path, 'w+') as f:
 					f.write(str(train_losses))
 				with open(train_accs_file_path, 'w+') as f:
